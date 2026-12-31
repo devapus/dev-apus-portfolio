@@ -1,4 +1,4 @@
-import type { Experience, Profile, Project, SkillGroup } from "./types";
+import type { Experience, Principle, Profile, Project, SkillGroup } from "./types";
 
 /**
  * Seed content: true facts only, drawn from Praise's CV and confirmed record.
@@ -17,6 +17,10 @@ export const seedProfile: Profile = {
   "github": "https://github.com/devapus",
   "linkedin": "https://www.linkedin.com/in/devapus",
   "telegram": "https://t.me/devapus",
+  "linkedinUrl": "https://www.linkedin.com/in/devapus",
+  "xUrl": "https://x.com/dev_apus",
+  "substackUrl": "",
+  "instagramUrl": "",
   "summary": "Full stack software engineer with 3+ years building web platforms, REST and GraphQL APIs and mobile applications for startups, agencies and enterprise clients. I work across the stack, React, Next.js and TypeScript frontends; Node.js, NestJS and Express backends; Go services; React Native mobile apps; and Solidity smart contracts, with PostgreSQL, MongoDB, MySQL, Redis, BullMQ and Prisma data layers, secure authentication, payment integrations and AWS/Azure deployment.",
   "bio": [
     "Hi, Praise, a passionate Full Stack Developer crafting modern web applications that are beautiful on the surface and powerful under the hood.",
@@ -652,4 +656,10 @@ export const seedExperience: Experience[] = [
     "sort": 8,
     "published": true
   }
+];
+
+export const seedPrinciples: Principle[] = [
+  { id: "precision", quote: "Clarity over decoration. Every screen, API and decision should justify its existence.", label: "Principle 01, Precision", sort: 1, published: true },
+  { id: "evidence", quote: "Honest status, always. Staging is staging, testnet is testnet, live is live.", label: "Principle 02, Evidence", sort: 2, published: true },
+  { id: "completeness", quote: "Ship the whole thing, interface, backend, data and the details users feel.", label: "Principle 03, Completeness", sort: 3, published: true },
 ];

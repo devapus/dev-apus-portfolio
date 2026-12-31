@@ -16,7 +16,9 @@ the bottom). Header/footer/favicon/OG use Praise's X profile icon
 
 ## What it does
 
-- **Public portfolio** (`/`): loader, hero with orbiting stat cards and a
+- **Public portfolio** (`/`, `/projects`, `/experience`, `/about`, `/contact`):
+  homepage shows the top five projects and recent three experience entries,
+  with View More routes to the full pages. Loader, hero with orbiting stat cards and a
   sliding brand-icon strip (23 icons, name in tooltip/aria-label), about with
   node diagram, toolbox bento (Frontend / Databases / Backend / Authentication /
   Payments), accent icon band, Why Partner With Me, How I Work carousel,
@@ -31,7 +33,8 @@ the bottom). Header/footer/favicon/OG use Praise's X profile icon
   create/edit/delete for projects (incl. `imageUrl`/`logoUrl`/`liveUrl`/
   `repoUrl`/status/featured/order/published), experience (role/company/type/
   start/end dates/location/stack/highlights/detail/order/published), skill
-  groups, and profile/bio/education/certifications. Server-side validation,
+  groups, How I Work principles, contact messages inbox with read and delete,
+  and profile/bio/education/certifications/social links. Server-side validation,
   delete confirmation, success/error notices.
 - **Dynamic CV** (`/cv` preview, `/api/cv` PDF download): generated live from
   the same data as the site. ATS friendly. Single column, standard headings
@@ -42,7 +45,7 @@ the bottom). Header/footer/favicon/OG use Praise's X profile icon
 
 ## Data modes
 
-- **With MongoDB** (`MONGODB_URI` set): collections `profile`, `projects`,
+- **With MongoDB** (`MONGODB_URI` set): collections `profile`, `projects`, `principles`, `messages`,
   `experience`, `skills` in database `MONGODB_DB` (default `dev_apus_portfolio`).
   Seeded automatically from `src/lib/seed.ts` on first read when empty.
 - **Without MongoDB:** built-in seed data in memory. The site, admin and CV all

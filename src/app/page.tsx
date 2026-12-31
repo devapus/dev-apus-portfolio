@@ -1,24 +1,20 @@
 import type { CSSProperties } from "react";
-import { ArrowRight, ArrowUpRight, Download, Globe as GlobeIcon, Lock, Mail, Server, Smartphone } from "lucide-react";
+import { ArrowRight, Download, Globe as GlobeIcon, Server, Smartphone } from "lucide-react";
 import Header from "@/components/Header";
 import HomeEffects from "@/components/HomeEffects";
 import ExperienceTree from "@/components/ExperienceTree";
 import IntroVideo from "@/components/IntroVideo";
+import Footer from "@/components/Footer";
+import ProjectCard from "@/components/ProjectCard";
 import { BRANDS, IconSlider, brandByName } from "@/components/BrandIcons";
 import { getData, getExperiencePage } from "@/lib/db";
-import type { Project, SkillGroup } from "@/lib/types";
+import type { SkillGroup } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 const TOOLBOX_SPANS = ["span3", "span3", "span2", "span2", "span2"];
 const CHIP_NAMES = ["React", "Node.js", "GraphQL", "AWS"];
 const CODE_TILES = ["React", "Next.js", "TypeScript", "Node.js", "NestJS", "GraphQL", "PostgreSQL", "Go"];
-
-const PRINCIPLES = [
-  { quote: "Clarity over decoration. Every screen, API and decision should justify its existence.", label: "Principle 01, Precision" },
-  { quote: "Honest status, always. Staging is staging, testnet is testnet, live is live.", label: "Principle 02, Evidence" },
-  { quote: "Ship the whole thing, interface, backend, data and the details users feel.", label: "Principle 03, Completeness" },
-];
 
 const FAQS: [string, string][] = [
   ["Are you available for remote work?", "Yes, based in Ibadan, Nigeria (WAT, UTC+1), working remote worldwide, with overlap across European and American hours."],
@@ -75,81 +71,24 @@ function ToolboxCard({ group, span }: { group: SkillGroup; span: string }) {
   );
 }
 
-function ProjectCard({ project }: { project: Project }) {
-  const liveUrl = project.liveUrl || project.link;
-  const inner = (
-    <>
-      <div className="cover">
-        {project.imageUrl ? (
-          <img className="ph" src={project.imageUrl} alt={`${project.title} project image`} />
-        ) : (
-          <>
-            <div className="pattern" />
-            <b className="cond">{project.title.charAt(0)}</b>
-          </>
-        )}
-        <span className="logoChip">
-          <span className="ini">
-            {project.logoUrl ? (
-              <img src={project.logoUrl} alt={`${project.company} logo`} />
-            ) : (
-              project.company.charAt(0)
-            )}
-          </span>
-          {project.company}
-        </span>
-        <span className="status">{project.status}</span>
-      </div>
-      <div className="pmeta">
-        <div>
-          <h3>{project.title}</h3>
-          <div className="pstack">{project.summary}</div>
-        </div>
-        <span className="arrow"><ArrowRight size={26} /></span>
-      </div>
-      <div className="pfoot">
-        <div className="pstackChips">
-          {project.stack.map((s) => (
-            <span key={s}>{s}</span>
-          ))}
-        </div>
-        {liveUrl ? (
-          <span className="visit">Visit project <ArrowUpRight size={16} /></span>
-        ) : (
-          <span className="private"><Lock size={15} /> Private / on request</span>
-        )}
-      </div>
-    </>
-  );
-  return liveUrl ? (
-    <a
-      className="pcard tilt reveal"
-      href={liveUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Visit ${project.title}`}
-    >
-      {inner}
-    </a>
-  ) : (
-    <article className="pcard tilt reveal">{inner}</article>
-  );
-}
-
 export default async function HomePage() {
   const data = await getData();
   const { profile } = data;
   const skills = data.skills.filter((g) => g.published !== false).sort((a, b) => a.sort - b.sort);
   const toolbox = skills.slice(0, 5);
-  const projects = data.projects
+  const allProjects = data.projects
     .filter((p) => p.published !== false)
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || a.sort - b.sort);
+  const projects = allProjects.slice(0, 5);
+  const principles = (data.principles || [])
+    .filter((item) => item.published !== false)
     .sort((a, b) => a.sort - b.sort);
   const expPage = await getExperiencePage({ limit: 3, year: "all" });
   const roleCount = data.experience.filter(
     (entry) => entry.published !== false && entry.type !== "Root",
   ).length;
   const selectedWork = ["Pepsa", "MySounds", "NUPRC", "Dhive"].filter((name) =>
-    projects.some(
+    allProjects.some(
       (project) =>
         project.title.toLowerCase().includes(name.toLowerCase()) ||
         project.company.toLowerCase().includes(name.toLowerCase()),
@@ -258,7 +197,7 @@ export default async function HomePage() {
                   {para}
                 </p>
               ))}
-              <a className="btn magnetic reveal" style={{ marginTop: 26 }} href="#experience">
+              <a className="btn magnetic reveal" style={{ marginTop: 26 }} href="/about">
                 More About Me
               </a>
             </div>
@@ -330,12 +269,14 @@ export default async function HomePage() {
                   })}
                 </div>
               </div>
+              <div className="vtext">
               <h3>Production-Grade Reliability</h3>
               <p>
                 Clean, thoroughly tested, enterprise-ready code, {" "}
                 <span className="count" data-to="3">0</span>+ years shipping production
                 software across logistics, music and public sector.
               </p>
+              </div>
             </div>
             <div className="glass vcard tilt reveal">
               <div className="viz">
@@ -344,8 +285,10 @@ export default async function HomePage() {
                   <path className="w2" d="M0,105 C90,55 160,150 250,95 S410,45 490,105 S570,140 600,95" />
                 </svg>
               </div>
+              <div className="vtext">
               <h3>Performance First Mindset</h3>
               <p>Fast render, lean assets and measured optimisation across every critical path.</p>
+              </div>
             </div>
             <div className="glass vcard tilt reveal">
               <div className="viz">
@@ -357,19 +300,23 @@ export default async function HomePage() {
                   <i style={{ height: "70%", animationDelay: "1.6s" }} />
                 </div>
               </div>
+              <div className="vtext">
               <h3>Scalable Cloud Architecture</h3>
               <p>
                 Secure API design, queues and data pipelines built to grow with load,
                 AWS, Docker, Redis and BullMQ in the stack.
               </p>
+              </div>
             </div>
             <div className="glass vcard tall tilt reveal">
               <Globe />
+              <div className="vtext">
               <h3>Business-Driven Decisions</h3>
               <p>
                 Clear technical communication and product strategy that ships outcomes,
                 remote, worldwide, from Ibadan (WAT).
               </p>
+              </div>
             </div>
           </div>
         </section>
@@ -380,7 +327,7 @@ export default async function HomePage() {
             How I <i>Work</i>
           </h2>
           <div className="glass carousel reveal" id="carousel">
-            {PRINCIPLES.map((p, i) => (
+            {principles.map((p, i) => (
               <div key={p.label} className={`slide${i === 0 ? " on" : ""}`}>
                 <blockquote>“{p.quote}”</blockquote>
                 <p>{p.label}</p>
@@ -390,7 +337,7 @@ export default async function HomePage() {
               <button id="prev" type="button" aria-label="Previous principle">←</button>
               <button id="next" type="button" aria-label="Next principle">→</button>
               <div className="dots">
-                {PRINCIPLES.map((p, i) => (
+                {principles.map((p, i) => (
                   <i key={p.label} className={i === 0 ? "on" : undefined} />
                 ))}
               </div>
@@ -415,6 +362,12 @@ export default async function HomePage() {
             {projects.map((p) => (
               <ProjectCard key={p.id} project={p} />
             ))}
+          </div>
+          <div className="viewMoreRow reveal">
+            <a className="btn magnetic" href="/projects">
+              View more projects <ArrowRight size={18} />
+            </a>
+            <p className="sub">Top five shown here. All {allProjects.length} projects live on the projects page.</p>
           </div>
         </section>
 
@@ -458,6 +411,7 @@ export default async function HomePage() {
             initial={expPage.items}
             initialTotal={expPage.total}
             initialCursor={expPage.nextCursor}
+            mode="preview"
           />
         </section>
 
@@ -497,51 +451,13 @@ export default async function HomePage() {
               {profile.email} · github.com/devapus · linkedin.com/in/devapus ·{" "}
               {profile.location} (WAT)
             </p>
-            <a className="btn magnetic" href={`mailto:${profile.email}`}>
+            <a className="btn magnetic" href="/contact">
               Start a conversation
             </a>
           </div>
         </section>
 
-        <footer>
-          <div className="wrap">
-            <div className="footGrid">
-              <div className="footBrand">
-                <span className="avatar">
-                  <img src="/profile-icon.jpg" alt="Praise Folorunso profile icon" />
-                </span>
-                <div className="footHandle cond">
-                  @dev<i>_</i>apus
-                </div>
-              </div>
-              <div className="footLine">
-                Is there a fascinating
-                <br />
-                <i>project</i> brewing in your
-                <br />
-                mind?
-              </div>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: 16,
-                marginTop: 44,
-              }}
-            >
-              <span>
-                <a href="#work">Projects</a>&nbsp;&nbsp; <a href="#about">About Me</a>
-                &nbsp;&nbsp; <a href="#contact">Contact</a>
-              </span>
-              <span style={{display:"inline-flex",alignItems:"center",gap:8}}><Mail size={16} /> {profile.email}</span>
-            </div>
-            <p style={{ marginTop: 26 }}>
-              © 2026 {profile.name} · {profile.handle}
-            </p>
-          </div>
-        </footer>
+        <Footer profile={profile} />
       </main>
       <HomeEffects />
     </>

@@ -2,16 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  Briefcase, Database, Download, FolderGit2, LayoutDashboard, LogOut,
-  Plus, Save, Search, User, Wrench,
+  Briefcase, Database, Download, FolderGit2, Inbox, LayoutDashboard, LogOut,
+  Mail, Plus, Save, Search, Sparkles, Trash2, User, Wrench,
 } from "lucide-react";
 import Header from "@/components/Header";
 import DeleteButton from "@/components/DeleteButton";
 import { isAdmin } from "@/lib/auth";
-import { getData, mongoConfigured } from "@/lib/db";
-import type { Experience, Project, SkillGroup } from "@/lib/types";
+import { getData, getMessages, mongoConfigured } from "@/lib/db";
+import type { Experience, Principle, Project, SkillGroup } from "@/lib/types";
 import {
-  logoutAction, saveExperienceAction, saveProfileAction, saveProjectAction, saveSkillAction,
+  logoutAction, messageDeleteAction, messageReadAction, saveExperienceAction,
+  savePrincipleAction, saveProfileAction, saveProjectAction, saveSkillAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,8 @@ const SECTIONS = [
   { id: "projects", label: "Projects", icon: FolderGit2 },
   { id: "experience", label: "Experience", icon: Briefcase },
   { id: "skills", label: "Skills", icon: Wrench },
+  { id: "principles", label: "How I Work", icon: Sparkles },
+  { id: "messages", label: "Messages", icon: Inbox },
   { id: "profile", label: "Profile & bio", icon: User },
 ] as const;
 
@@ -227,6 +230,40 @@ function SkillEditor({ group }: { group?: SkillGroup }) {
   );
 }
 
+function PrincipleEditor({ item }: { item?: Principle }) {
+  const g = item;
+  return (
+    <form action={savePrincipleAction}>
+      <input type="hidden" name="id" value={g?.id || ""} />
+      <div className="field">
+        <label>Principle quote *</label>
+        <textarea name="quote" required defaultValue={g?.quote || ""} />
+      </div>
+      <div className="form-grid">
+        <div className="field">
+          <label>Label *</label>
+          <input name="label" type="text" required placeholder="Principle 04, Ownership" defaultValue={g?.label || ""} />
+        </div>
+        <div className="field">
+          <label>Sort order</label>
+          <input name="sort" type="number" defaultValue={g?.sort ?? 99} />
+          <p className="hint">Lower shows first in the carousel.</p>
+        </div>
+      </div>
+      <label className="check-row">
+        <input type="checkbox" name="published" defaultChecked={g ? g.published !== false : true} />
+        Published in the How I Work carousel
+      </label>
+      <div className="form-actions">
+        <button type="submit" className="btn btn-primary btn-sm">
+          <Save size={15} /> {g ? "Save principle" : "Add principle"}
+        </button>
+        {g && <DeleteButton collection="principles" id={g.id} label={g.label} />}
+      </div>
+    </form>
+  );
+}
+
 export default async function AdminPage({
   searchParams,
 }: {
@@ -237,12 +274,16 @@ export default async function AdminPage({
   const section = SECTIONS.some((s) => s.id === params.section) ? params.section! : "overview";
   const q = (params.q || "").trim();
   const data = await getData();
-  const { profile, skills, projects, experience } = data;
+  const { profile, skills, projects, experience, principles } = data;
+  const messages = await getMessages();
+  const unread = messages.filter((m) => !m.read).length;
   const mongo = mongoConfigured() && data.source === "mongodb";
 
   const shownProjects = projects.filter((p) => matches(q, p.title, p.role, p.status, p.stack.join(" ")));
   const shownExperience = experience.filter((e) => matches(q, e.role, e.org, e.stack.join(" ")));
   const shownSkills = skills.filter((g) => matches(q, g.category, g.skills.join(" ")));
+  const shownPrinciples = principles.filter((g) => matches(q, g.label, g.quote));
+  const shownMessages = messages.filter((m) => matches(q, m.name, m.email, m.subject, m.message));
 
   return (
     <>
@@ -257,7 +298,7 @@ export default async function AdminPage({
               aria-current={section === id ? "page" : undefined}
               
             >
-              <Icon size={17} /> {label}
+              <Icon size={17} /> {label}{id === "messages" && unread > 0 ? ` (${unread})` : ""}
             </Link>
           ))}
           <p className="group-label">Output</p>
@@ -302,6 +343,8 @@ export default async function AdminPage({
                 <div className="kpi"><div className="k">Projects</div><div className="v">{projects.length}</div><div className="s">{projects.filter((p) => p.featured).length} featured</div></div>
                 <div className="kpi"><div className="k">Experience</div><div className="v">{experience.length}</div><div className="s">roles listed</div></div>
                 <div className="kpi"><div className="k">Skill groups</div><div className="v">{skills.length}</div><div className="s">{skills.reduce((n, g) => n + g.skills.length, 0)} skills total</div></div>
+                <div className="kpi"><div className="k">Messages</div><div className="v">{messages.length}</div><div className="s">{unread} unread</div></div>
+                <div className="kpi"><div className="k">Principles</div><div className="v">{principles.length}</div><div className="s">How I Work carousel</div></div>
                 <div className="kpi"><div className="k">Data source</div><div className="v" style={{ fontSize: 20, paddingTop: 6 }}>{mongo ? "MongoDB" : "Seed preview"}</div><div className="s">{mongo ? "edits persist" : "edits reset on restart"}</div></div>
               </div>
               <div className="card" style={{ marginTop: "var(--space-6)" }}>
@@ -324,7 +367,7 @@ export default async function AdminPage({
             </>
           )}
 
-          {(section === "projects" || section === "experience" || section === "skills") && (
+          {(section === "projects" || section === "experience" || section === "skills" || section === "principles" || section === "messages") && (
             <form className="toolbar" method="get" action="/admin" role="search">
               <input type="hidden" name="section" value={section} />
               <div className="search-box">
@@ -432,6 +475,89 @@ export default async function AdminPage({
             </>
           )}
 
+          {section === "principles" && (
+            <>
+              <p className="card-note" style={{ marginBottom: 16 }}>
+                These principles power the How I Work carousel on the homepage. Add
+                as many as you like. Published items appear in sort order.
+              </p>
+              {shownPrinciples.length === 0 && (
+                <div className="state-box">
+                  <h3>{q ? "No principles match that search" : "No principles yet"}</h3>
+                  <p>{q ? "Try a different term, or clear the search." : "Add your first principle below."}</p>
+                </div>
+              )}
+              {shownPrinciples.map((g) => (
+                <details className="editor" key={g.id}>
+                  <summary>
+                    {g.label}
+                    <span className="badge badge-neutral">{g.published === false ? "Hidden" : "Published"}</span>
+                  </summary>
+                  <div className="editor-body">
+                    <PrincipleEditor item={g} />
+                  </div>
+                </details>
+              ))}
+              <details className="editor">
+                <summary><Plus size={16} /> Add a new principle</summary>
+                <div className="editor-body">
+                  <PrincipleEditor />
+                </div>
+              </details>
+            </>
+          )}
+
+          {section === "messages" && (
+            <>
+              <p className="card-note" style={{ marginBottom: 16 }}>
+                Messages from the contact page land here. Reply opens your email app
+                addressed to the sender.
+              </p>
+              {shownMessages.length === 0 && (
+                <div className="state-box">
+                  <h3>{q ? "No messages match that search" : "No messages yet"}</h3>
+                  <p>{q ? "Try a different term, or clear the search." : "New contact form messages will appear here."}</p>
+                </div>
+              )}
+              {shownMessages.map((m) => (
+                <details className="editor" key={m.id}>
+                  <summary>
+                    {m.read ? "" : "Unread · "}{m.subject}
+                    <span className="badge badge-neutral">{m.name}</span>
+                    <span className="mono" style={{ marginLeft: "auto", color: "var(--muted)", fontSize: 12.5 }}>
+                      {new Date(m.createdAt).toLocaleString("en-GB")}
+                    </span>
+                  </summary>
+                  <div className="editor-body">
+                    <p><b>{m.name}</b> · {m.email}</p>
+                    <p style={{ whiteSpace: "pre-wrap", marginTop: 12, lineHeight: 1.65 }}>{m.message}</p>
+                    <div className="form-actions">
+                      <a
+                        className="btn btn-primary btn-sm"
+                        href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.subject}`)}`}
+                      >
+                        <Mail size={15} /> Reply by email
+                      </a>
+                      <form action={messageReadAction}>
+                        <input type="hidden" name="id" value={m.id} />
+                        <input type="hidden" name="read" value={m.read ? "0" : "1"} />
+                        <button type="submit" className="btn btn-secondary btn-sm">
+                          {m.read ? "Mark unread" : "Mark read"}
+                        </button>
+                      </form>
+                      <form action={messageDeleteAction}>
+                        <input type="hidden" name="id" value={m.id} />
+                        <button type="submit" className="btn btn-danger btn-sm">
+                          <Trash2 size={15} /> Delete
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </details>
+              ))}
+            </>
+          )}
+
           {section === "profile" && (
             <div className="card">
               <h2>Profile &amp; bio</h2>
@@ -446,7 +572,10 @@ export default async function AdminPage({
                   <div className="field"><label>Availability</label><input name="availability" type="text" defaultValue={profile.availability} /></div>
                   <div className="field"><label>Email *</label><input name="email" type="email" required defaultValue={profile.email} /></div>
                   <div className="field"><label>GitHub URL</label><input name="github" type="url" defaultValue={profile.github} /></div>
-                  <div className="field"><label>LinkedIn URL</label><input name="linkedin" type="url" defaultValue={profile.linkedin} /></div>
+                  <div className="field"><label>LinkedIn URL</label><input name="linkedinUrl" type="url" defaultValue={profile.linkedinUrl || profile.linkedin} /></div>
+                  <div className="field"><label>X URL</label><input name="xUrl" type="url" placeholder="https://x.com/..." defaultValue={profile.xUrl || ""} /></div>
+                  <div className="field"><label>Substack URL</label><input name="substackUrl" type="url" placeholder="Add when ready. Blank hides the icon." defaultValue={profile.substackUrl || ""} /></div>
+                  <div className="field"><label>Instagram URL</label><input name="instagramUrl" type="url" placeholder="Add when ready. Blank hides the icon." defaultValue={profile.instagramUrl || ""} /></div>
                   <div className="field"><label>Telegram URL</label><input name="telegram" type="url" defaultValue={profile.telegram} /></div>
                 </div>
                 <fieldset className="video-admin-fields">

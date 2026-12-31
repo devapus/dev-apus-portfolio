@@ -490,3 +490,67 @@ button.introPlayButton:hover{transform:translateY(-3px);background:rgba(255,255,
  .introPlayIcon{animation:none}
  .introBrand,button.introPlayButton{transition:none}
 }
+
+/* Multi page update, 31 Dec 2026 */
+.pageMain{padding-top:112px}
+.pageHero{padding-top:56px}
+.pageHero h1{font-size:clamp(46px,7vw,92px);line-height:.98;margin:18px 0}
+.pageHero h1 i{color:var(--acc);font-style:normal}
+.btnGhost{background:rgba(255,255,255,.55);color:var(--ink);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 white,0 14px 30px rgba(90,110,180,.18)}
+.viewMoreRow{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:42px;text-align:center}
+.filterBar{display:flex;gap:12px;flex-wrap:wrap;margin-top:34px;align-items:center}
+.filterBar input,.filterBar select{padding:14px 18px;border-radius:999px;border:1px solid rgba(120,150,220,.45);background:rgba(255,255,255,.82);font:inherit;color:var(--ink);outline:none;backdrop-filter:blur(14px)}
+.filterBar input{flex:1 1 280px}
+.filterBar input:focus,.filterBar select:focus{border-color:var(--acc);box-shadow:0 0 0 4px rgba(228,87,46,.16)}
+.emptyState{padding:44px;margin-top:40px;text-align:center}
+.vtext{position:relative;z-index:3;margin-top:auto;padding:20px 22px;border-radius:20px;background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 16px 38px rgba(70,80,130,.16);backdrop-filter:blur(18px) saturate(1.45);-webkit-backdrop-filter:blur(18px) saturate(1.45)}
+.vcard .vtext h3{margin-bottom:8px;color:#151827}
+.vcard .vtext p{color:#30364d;max-width:none}
+.socials{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.socials a{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9);color:var(--acc-deep);text-decoration:none;box-shadow:inset 0 1px 0 white,0 12px 28px rgba(90,110,180,.16);backdrop-filter:blur(14px);transition:transform .2s,background .2s,color .2s}
+.socials a:hover{transform:translateY(-3px);background:linear-gradient(135deg,var(--acc),var(--acc2));color:white}
+.socials svg{width:20px;height:20px}
+.socialsLarge{margin-top:26px}
+.socialsLarge a{width:auto;height:auto;padding:12px 18px;border-radius:999px;font-weight:800}
+.footBar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:18px;margin-top:44px}
+.footLinks{display:flex;gap:22px;flex-wrap:wrap}
+.footLinks a{color:inherit;text-decoration:none;font-weight:700}
+.footLinks a:hover{color:var(--acc-deep)}
+.footMail{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none;font-weight:700}
+.aboutHeroGrid{display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:center}
+.aboutActions{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+.aboutPortrait{position:relative;min-height:560px;display:flex;justify-content:center;align-items:flex-end;overflow:hidden}
+.aboutPortrait:before{content:"";position:absolute;width:480px;height:480px;border-radius:50%;border:1px dashed rgba(228,87,46,.5);top:30px}
+.aboutCutout{height:560px;position:relative;z-index:1}
+.aboutAvatar{position:absolute;z-index:2;left:8%;top:56px;width:92px;height:92px;border-width:3px}
+.aboutColumns{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:54px}
+.aboutCard{padding:34px}
+.aboutCard h2{font-size:36px;margin-bottom:18px}
+.aboutCard p{line-height:1.72;color:#3d435c;margin-top:14px}
+.aboutItem{display:flex;flex-direction:column;gap:3px;padding:13px 0;border-bottom:1px solid rgba(120,140,200,.18);line-height:1.55}
+.aboutItem span{color:#565d78}
+.textLink{display:inline-block;margin-top:20px;color:var(--acc-deep);font-weight:900;text-decoration:none}
+.contactGrid{display:grid;grid-template-columns:1.35fr .65fr;gap:24px;margin-top:44px;align-items:start}
+.contactForm{padding:34px}
+.contactForm .btn{margin-top:24px;border:0;cursor:pointer;font:inherit}
+.contactSide{padding:34px}
+.contactSide h2{font-size:34px;margin:18px 0 8px}
+.contactSide p{line-height:1.65;color:#3d435c;margin-top:12px}
+.contactAvatar{width:84px;height:84px;border-width:3px}
+.contactLine{display:flex;align-items:center;gap:9px;font-weight:700}
+.contactLine a{color:var(--acc-deep);text-decoration:none;word-break:break-all}
+.honeypot{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media(max-width:900px){
+ .pageMain{padding-top:96px}
+ .aboutHeroGrid,.aboutColumns,.contactGrid{grid-template-columns:1fr}
+ .aboutPortrait{min-height:460px}
+ .aboutCutout{height:460px}
+ .aboutAvatar{left:2%;top:24px;width:72px;height:72px}
+ .contactForm,.contactSide,.aboutCard{padding:26px}
+ .footBar{align-items:flex-start;flex-direction:column}
+ .filterBar>*{flex:1 1 100%}
+ .filterBar .btn{justify-content:center}
+}
+.vcard .globe{z-index:0;bottom:-86px}
+.vcard .viz{z-index:0}
+.avatar{display:inline-block}

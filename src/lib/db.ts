@@ -1,6 +1,6 @@
 import { MongoClient, type Db } from "mongodb";
-import { seedExperience, seedProfile, seedProjects, seedSkills } from "./seed";
-import type { Experience, ExperiencePage, PortfolioData, Profile, Project, SkillGroup } from "./types";
+import { seedExperience, seedPrinciples, seedProfile, seedProjects, seedSkills } from "./seed";
+import type { ContactMessage, Experience, ExperiencePage, PortfolioData, Principle, Profile, Project, SkillGroup } from "./types";
 
 /**
  * Data layer.
@@ -15,16 +15,19 @@ type Store = {
   skills: SkillGroup[];
   projects: Project[];
   experience: Experience[];
+  principles: Principle[];
+  messages: ContactMessage[];
 };
 
-type CollectionName = "projects" | "experience" | "skills";
-type Entity = Project | Experience | SkillGroup;
+type CollectionName = "projects" | "experience" | "skills" | "principles";
+type Entity = Project | Experience | SkillGroup | Principle;
 type RawDoc = Record<string, unknown> & { _id?: unknown; id?: unknown };
 
 const seedIds: Record<CollectionName, Set<string>> = {
   projects: new Set(seedProjects.map((item) => item.id)),
   experience: new Set(seedExperience.map((item) => item.id)),
   skills: new Set(seedSkills.map((item) => item.id)),
+  principles: new Set(seedPrinciples.map((item) => item.id)),
 };
 
 /** Keep the first item for each stable id. Items without an id are kept. */
@@ -99,6 +102,8 @@ function memoryStore(): Store {
       skills: seedSkills,
       projects: seedProjects,
       experience: seedExperience,
+      principles: seedPrinciples,
+      messages: [],
     });
   }
   return globalStore.__portfolioMemory;
@@ -129,7 +134,7 @@ async function ensureUniqueIdIndexes(db: Db): Promise<void> {
   // fail on a legacy database that still holds same id items with different
   // content. Read dedupe and cleanup still protect the public site then.
   await Promise.allSettled(
-    (["projects", "experience", "skills"] as CollectionName[]).map((name) =>
+    (["projects", "experience", "skills", "principles"] as CollectionName[]).map((name) =>
       db.collection(name).createIndex(
         { id: 1 },
         {
@@ -187,7 +192,7 @@ async function cleanupDuplicates(
   docsByCollection: Record<CollectionName, RawDoc[]>,
 ): Promise<Record<CollectionName, RawDoc[]>> {
   const kept = {} as Record<CollectionName, RawDoc[]>;
-  for (const name of ["projects", "experience", "skills"] as CollectionName[]) {
+  for (const name of ["projects", "experience", "skills", "principles"] as CollectionName[]) {
     const docs = docsByCollection[name];
     const extras = findDuplicateExtras(name, docs);
     if (extras.length > 0) {
@@ -207,11 +212,12 @@ async function cleanupDuplicates(
 }
 
 async function fetchCollections(db: Db) {
-  const [profileDoc, skills, projects, experience] = await Promise.all([
+  const [profileDoc, skills, projects, experience, principles] = await Promise.all([
     db.collection("profile").findOne({ _id: "main" as never }),
     db.collection("skills").find({}).sort({ sort: 1 }).toArray(),
     db.collection("projects").find({}).sort({ sort: 1 }).toArray(),
     db.collection("experience").find({}).sort({ sort: 1 }).toArray(),
+    db.collection("principles").find({}).sort({ sort: 1 }).toArray(),
   ]);
   return {
     profileDoc,
@@ -219,6 +225,7 @@ async function fetchCollections(db: Db) {
       skills: skills as RawDoc[],
       projects: projects as RawDoc[],
       experience: experience as RawDoc[],
+      principles: principles as RawDoc[],
     } satisfies Record<CollectionName, RawDoc[]>,
   };
 }
@@ -254,6 +261,10 @@ async function mongoData(): Promise<Store> {
       await seedCollection(db, "experience", seedExperience);
       seededAnything = true;
     }
+    if (docs.principles.length === 0) {
+      await seedCollection(db, "principles", seedPrinciples);
+      seededAnything = true;
+    }
     try {
       await db
         .collection("meta")
@@ -268,6 +279,26 @@ async function mongoData(): Promise<Store> {
     if (seededAnything) {
       ({ profileDoc, docs } = await fetchCollections(db));
       docs = await cleanupDuplicates(db, docs);
+    }
+  }
+
+  // Principles arrived after the first live deploy. Seed once into a legacy
+  // database, then respect admin deletions through its own marker.
+  const principlesMarker = await db.collection("meta").findOne({ _id: "principlesSeeded" as never });
+  if (!principlesMarker) {
+    if (docs.principles.length === 0) {
+      await seedCollection(db, "principles", seedPrinciples);
+      ({ profileDoc, docs } = await fetchCollections(db));
+      docs = await cleanupDuplicates(db, docs);
+    }
+    try {
+      await db.collection("meta").updateOne(
+        { _id: "principlesSeeded" as never },
+        { $setOnInsert: { _id: "principlesSeeded" as never, seededAt: new Date() } },
+        { upsert: true },
+      );
+    } catch (error) {
+      if (!isDuplicateKeyError(error)) throw error;
     }
   }
 
@@ -288,6 +319,10 @@ async function mongoData(): Promise<Store> {
         docs.experience.map((d) => normalizeExperience(strip(d) as unknown as Experience)),
       ),
     ),
+    principles: bySort(
+      dedupeById(docs.principles.map((d) => normalizePrinciple(strip(d) as unknown as Principle))),
+    ),
+    messages: [],
   };
 }
 
@@ -309,6 +344,7 @@ export async function getData(): Promise<PortfolioData> {
     skills: dedupeById(data.skills),
     projects: dedupeById(data.projects),
     experience: dedupeById(data.experience),
+    principles: dedupeById(data.principles || seedPrinciples),
     source: "seed",
   };
 }
@@ -324,6 +360,11 @@ function normalizeProfile(profile: Profile): Profile {
     introVideoTitle: profile.introVideoTitle || seedProfile.introVideoTitle,
     introVideoDescription:
       profile.introVideoDescription || seedProfile.introVideoDescription,
+    linkedinUrl: profile.linkedinUrl || profile.linkedin || seedProfile.linkedinUrl || "",
+    linkedin: profile.linkedin || profile.linkedinUrl || seedProfile.linkedin,
+    xUrl: profile.xUrl || seedProfile.xUrl || "",
+    substackUrl: profile.substackUrl || "",
+    instagramUrl: profile.instagramUrl || "",
   };
 }
 function normalizeProject(p: Project): Project {
@@ -345,6 +386,9 @@ function normalizeExperience(e: Experience): Experience {
   };
 }
 function normalizeSkill(g: SkillGroup): SkillGroup {
+  return { ...g, published: g.published !== false };
+}
+function normalizePrinciple(g: Principle): Principle {
   return { ...g, published: g.published !== false };
 }
 
@@ -443,5 +487,67 @@ export async function deleteEntity(collection: CollectionName, id: string): Prom
     const list = store[collection] as Entity[];
     const idx = list.findIndex((e) => e.id === id);
     if (idx >= 0) list.splice(idx, 1);
+  }
+}
+
+export async function getMessages(): Promise<ContactMessage[]> {
+  if (mongoConfigured()) {
+    try {
+      const db = await getDb();
+      const docs = await db.collection("messages").find({}).sort({ createdAt: -1 }).limit(200).toArray();
+      return docs.map((d) => strip(d as RawDoc) as unknown as ContactMessage);
+    } catch {
+      return structuredClone(memoryStore().messages);
+    }
+  }
+  return structuredClone(memoryStore().messages).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function createMessage(input: Omit<ContactMessage, "id" | "read" | "createdAt">): Promise<{ ok: boolean; error?: string }> {
+  const now = Date.now();
+  const hourAgo = new Date(now - 60 * 60 * 1000).toISOString();
+  const message: ContactMessage = {
+    ...input,
+    id: `msg-${now}-${Math.random().toString(36).slice(2, 9)}`,
+    read: false,
+    createdAt: new Date(now).toISOString(),
+  };
+  if (mongoConfigured()) {
+    const db = await getDb();
+    const col = db.collection("messages");
+    const [byEmail, byIp] = await Promise.all([
+      col.countDocuments({ email: input.email, createdAt: { $gte: hourAgo } }),
+      input.ipHash ? col.countDocuments({ ipHash: input.ipHash, createdAt: { $gte: hourAgo } }) : Promise.resolve(0),
+    ]);
+    if (byEmail >= 3 || byIp >= 5) return { ok: false, error: "Too many messages in a short time. Please wait and try again." };
+    await col.insertOne({ _id: message.id as never, ...message });
+    return { ok: true };
+  }
+  const store = memoryStore();
+  const recent = store.messages.filter((m) => m.createdAt >= hourAgo);
+  if (recent.filter((m) => m.email === input.email).length >= 3 || (input.ipHash && recent.filter((m) => m.ipHash === input.ipHash).length >= 5)) {
+    return { ok: false, error: "Too many messages in a short time. Please wait and try again." };
+  }
+  store.messages.unshift(message);
+  return { ok: true };
+}
+
+export async function setMessageRead(id: string, read: boolean): Promise<void> {
+  if (mongoConfigured()) {
+    const db = await getDb();
+    await db.collection("messages").updateMany({ id }, { $set: { read } });
+  } else {
+    const item = memoryStore().messages.find((m) => m.id === id);
+    if (item) item.read = read;
+  }
+}
+
+export async function deleteMessage(id: string): Promise<void> {
+  if (mongoConfigured()) {
+    const db = await getDb();
+    await db.collection("messages").deleteMany({ id });
+  } else {
+    const store = memoryStore();
+    store.messages = store.messages.filter((m) => m.id !== id);
   }
 }

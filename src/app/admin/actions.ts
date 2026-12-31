@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createSession, destroySession, isAdmin, verifyCredentials } from "@/lib/auth";
-import { deleteEntity, getData, saveProfile, upsertEntity } from "@/lib/db";
+import { deleteEntity, deleteMessage, getData, saveProfile, setMessageRead, upsertEntity } from "@/lib/db";
 import type { ProjectStatus } from "@/lib/types";
 import { isSupportedIntroVideoUrl, isSupportedPosterUrl } from "@/lib/video";
 
@@ -53,9 +53,9 @@ async function requireAdmin(): Promise<void> {
 }
 
 function done(section: string, message: string): never {
-  revalidatePath("/");
-  revalidatePath("/cv");
-  revalidatePath("/admin");
+  for (const path of ["/", "/projects", "/experience", "/about", "/contact", "/cv", "/admin"]) {
+    revalidatePath(path);
+  }
   redirect(`/admin?section=${section}&saved=${encodeURIComponent(message)}`);
 }
 
@@ -125,8 +125,12 @@ export async function saveProfileAction(form: FormData): Promise<void> {
     availability: str(form, "availability", 240),
     email,
     github: str(form, "github", 300),
-    linkedin: str(form, "linkedin", 300),
+    linkedin: str(form, "linkedinUrl", 300) || str(form, "linkedin", 300),
     telegram: str(form, "telegram", 300),
+    linkedinUrl: urlField(form, "linkedinUrl", "profile", "LinkedIn URL") || str(form, "linkedin", 300),
+    xUrl: urlField(form, "xUrl", "profile", "X URL") || "",
+    substackUrl: urlField(form, "substackUrl", "profile", "Substack URL") || "",
+    instagramUrl: urlField(form, "instagramUrl", "profile", "Instagram URL") || "",
     summary: str(form, "summary", 2000),
     introVideoUrl,
     introVideoPosterUrl,
@@ -238,13 +242,45 @@ export async function saveSkillAction(form: FormData): Promise<void> {
   done("skills", `Skill group “${category}” saved.`);
 }
 
+export async function savePrincipleAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const quote = str(form, "quote", 1000);
+  const label = str(form, "label", 160);
+  if (!quote || !label) fail("principles", "Principle quote and label are required.");
+  const id = str(form, "id", 80) || slugify(label);
+  await upsertEntity("principles", {
+    id,
+    quote,
+    label,
+    published: form.get("published") === "on",
+    sort: num(form, "sort", 99),
+  });
+  done("principles", `Principle "${label}" saved.`);
+}
+
+export async function messageReadAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const id = str(form, "id", 120);
+  if (!id) fail("messages", "Message not found.");
+  await setMessageRead(id, form.get("read") === "1");
+  done("messages", form.get("read") === "1" ? "Message marked as read." : "Message marked as unread.");
+}
+
+export async function messageDeleteAction(form: FormData): Promise<void> {
+  await requireAdmin();
+  const id = str(form, "id", 120);
+  if (!id) fail("messages", "Message not found.");
+  await deleteMessage(id);
+  done("messages", "Message deleted.");
+}
+
 export async function deleteAction(form: FormData): Promise<void> {
   await requireAdmin();
   const collection = str(form, "collection", 40);
   const id = str(form, "deleteId", 80) || str(form, "id", 80);
-  if (!["projects", "experience", "skills"].includes(collection) || !id) {
+  if (!["projects", "experience", "skills", "principles"].includes(collection) || !id) {
     fail("overview", "Nothing to delete.");
   }
-  await deleteEntity(collection as "projects" | "experience" | "skills", id);
+  await deleteEntity(collection as "projects" | "experience" | "skills" | "principles", id);
   done(collection, "Entry deleted.");
 }

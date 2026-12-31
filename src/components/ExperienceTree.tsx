@@ -39,10 +39,12 @@ export default function ExperienceTree({
   initial,
   initialTotal,
   initialCursor,
+  mode = "full",
 }: {
   initial: Experience[];
   initialTotal: number;
   initialCursor: string | null;
+  mode?: "preview" | "full";
 }) {
   const [filter, setFilter] = useState<string>("all");
   const [items, setItems] = useState<Experience[]>(initial);
@@ -170,6 +172,7 @@ export default function ExperienceTree({
       <p className="xt-count" style={{ marginTop: 18 }}>
         Showing <b>{items.length}</b> of <b>{total}</b> {countLabel}, recent first
       </p>
+      {mode === "full" && (
       <div className="xt-controls" role="group" aria-label="Filter experience by year">
         {FILTERS.map((f) => (
           <button
@@ -182,6 +185,7 @@ export default function ExperienceTree({
           </button>
         ))}
       </div>
+      )}
 
       <div className="xt-tree" ref={treeRef}>
         <div className="xt-trunk">
@@ -264,6 +268,13 @@ export default function ExperienceTree({
         </p>
       )}
 
+      {mode === "preview" ? (
+        <div className="xt-actions">
+          <a className="xt-btn" href="/experience">
+            View more experience
+          </a>
+        </div>
+      ) : (
       <div className="xt-actions">
         {hasMore && (
           <button type="button" className="xt-btn" onClick={onMore} disabled={loading}>
@@ -283,7 +294,8 @@ export default function ExperienceTree({
           </button>
         )}
       </div>
-      {rootReached && <p className="xt-end">Root reached. This is where it started.</p>}
+      )}
+      {mode === "full" && rootReached && <p className="xt-end">Root reached. This is where it started.</p>}
     </>
   );
 }

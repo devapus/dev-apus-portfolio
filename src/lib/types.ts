@@ -9,6 +9,10 @@ export interface Profile {
   github: string;
   linkedin: string;
   telegram: string;
+  linkedinUrl?: string;
+  xUrl?: string;
+  substackUrl?: string;
+  instagramUrl?: string;
   summary: string;
   bio: string[];
   education: { title: string; institution: string; period: string }[];
@@ -80,11 +84,31 @@ export interface Experience {
   published?: boolean;
 }
 
+export interface Principle {
+  id: string;
+  quote: string;
+  label: string;
+  sort: number;
+  published?: boolean;
+}
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
+  ipHash?: string;
+}
+
 export interface PortfolioData {
   profile: Profile;
   skills: SkillGroup[];
   projects: Project[];
   experience: Experience[];
+  principles: Principle[];
   source: "mongodb" | "seed";
 }
 

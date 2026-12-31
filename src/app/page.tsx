@@ -332,7 +332,7 @@ export default async function HomePage() {
               </div>
               <h3>Production-Grade Reliability</h3>
               <p>
-                Clean, thoroughly tested, enterprise-ready code , {" "}
+                Clean, thoroughly tested, enterprise-ready code, {" "}
                 <span className="count" data-to="3">0</span>+ years shipping production
                 software across logistics, music and public sector.
               </p>
@@ -359,7 +359,7 @@ export default async function HomePage() {
               </div>
               <h3>Scalable Cloud Architecture</h3>
               <p>
-                Secure API design, queues and data pipelines built to grow with load , 
+                Secure API design, queues and data pipelines built to grow with load,
                 AWS, Docker, Redis and BullMQ in the stack.
               </p>
             </div>
@@ -367,7 +367,7 @@ export default async function HomePage() {
               <Globe />
               <h3>Business-Driven Decisions</h3>
               <p>
-                Clear technical communication and product strategy that ships outcomes , 
+                Clear technical communication and product strategy that ships outcomes,
                 remote, worldwide, from Ibadan (WAT).
               </p>
             </div>

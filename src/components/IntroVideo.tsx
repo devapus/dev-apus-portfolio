@@ -19,13 +19,13 @@ const CORE_STACK = [
 
 interface IntroVideoProps {
   profile: Profile;
-  experienceCount: number;
+  roleCount: number;
   selectedWork: string[];
 }
 
 export default function IntroVideo({
   profile,
-  experienceCount,
+  roleCount,
   selectedWork,
 }: IntroVideoProps) {
   const [playing, setPlaying] = useState(false);
@@ -112,8 +112,8 @@ export default function IntroVideo({
                   </span>
                   <span>
                     <BriefcaseBusiness size={17} aria-hidden="true" />
-                    <b>{experienceCount} experience entries</b>
-                    <small>Roles, contracts and projects</small>
+                    <b>{roleCount} roles</b>
+                    <small>Plus where it started</small>
                   </span>
                 </div>
 

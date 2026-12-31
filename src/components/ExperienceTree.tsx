@@ -159,7 +159,7 @@ export default function ExperienceTree({
   const rootReached = filter === "all" && !hasMore && items.length > 0;
   const countLabel =
     filter === "all"
-      ? "experiences"
+      ? "tree entries"
       : filter === "earlier"
         ? "earlier milestones"
         : `${filter} experiences`;
@@ -283,7 +283,7 @@ export default function ExperienceTree({
           </button>
         )}
       </div>
-      {rootReached && <p className="xt-end">,  Root reached · where it started , </p>}
+      {rootReached && <p className="xt-end">Root reached. This is where it started.</p>}
     </>
   );
 }

@@ -145,7 +145,7 @@ export default async function HomePage() {
     .filter((p) => p.published !== false)
     .sort((a, b) => a.sort - b.sort);
   const expPage = await getExperiencePage({ limit: 3, year: "all" });
-  const experienceCount = data.experience.filter(
+  const roleCount = data.experience.filter(
     (entry) => entry.published !== false && entry.type !== "Root",
   ).length;
   const selectedWork = ["Pepsa", "MySounds", "NUPRC", "Dhive"].filter((name) =>
@@ -463,7 +463,7 @@ export default async function HomePage() {
 
         <IntroVideo
           profile={profile}
-          experienceCount={experienceCount}
+          roleCount={roleCount}
           selectedWork={selectedWork}
         />
 
